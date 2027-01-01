@@ -1,0 +1,29 @@
+name: Test Homebrew formulas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-tap:
+    runs-on: macos-latest
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+
+      - name: Checkout tap
+        uses: actions/checkout@v4
+
+      - name: Link tap into Homebrew
+        run: |
+          TAP_DIR="$(brew --repository)/Library/Taps/criticaldata/homebrew-tap"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          rm -rf "$TAP_DIR"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
+
+      - name: Audit and test formulas
+        run: |
+          brew audit --strict --formula criticaldata/tap/mcharness
+          brew install --build-from-source criticaldata/tap/mcharness
+          brew test criticaldata/tap/mcharness
